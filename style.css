@@ -280,7 +280,8 @@ section.alt { background: var(--bg-alt); }
 .meter span.on { background: var(--accent); }
 
 /* ===== Cards ===== */
-.kartu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+/* auto-fill (not auto-fit) so a single card keeps a normal width instead of stretching across the page */
+.kartu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 .kartu {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -313,6 +314,7 @@ section.alt { background: var(--bg-alt); }
 [data-theme="light"] .kartu .logo-sekolah {
     background: #000000;          /* light mode: black box */
 }
+.gambar-scratch { aspect-ratio: 4 / 3; }   /* Scratch thumbnails are 4:3 */
 .gambar-karya {
     width: 100%;
     aspect-ratio: 16 / 9;

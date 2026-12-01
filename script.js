@@ -278,14 +278,26 @@ function buatTombol(link, teks, kelas) {
     return a;
 }
 
-function buatGambar(src, alt, kelas) {
+function buatGambar(src, alt, kelas, saatGagal) {
     const img = document.createElement("img");
     img.className = kelas;
     img.src = src;
     img.alt = alt;
     img.loading = "lazy";
-    img.addEventListener("error", function () { img.remove(); });   // wrong file name: just hide it
+    // wrong file name or no internet: run saatGagal if given, otherwise just hide the picture
+    img.addEventListener("error", function () { if (saatGagal) saatGagal(img); else img.remove(); });
     return img;
+}
+
+// The thumbnail of a game/project:
+//  1) your own picture, if the entry has  gambar: "file.png"
+//  2) otherwise, for Scratch games, the game's own Scratch thumbnail (automatic)
+//  3) otherwise nothing (the card shows an icon instead)
+function gambarSampul(k) {
+    if (k.gambar) return { src: k.gambar, kelas: "gambar-karya" };
+    const m = /^https:\/\/scratch\.mit\.edu\/projects\/(\d+)/.exec(k.link || "");
+    if (m) return { src: "https://uploads.scratch.mit.edu/get_image/project/" + m[1] + "_480x360.png", kelas: "gambar-karya gambar-scratch" };
+    return null;
 }
 
 // "Show more" button shared by the long lists
@@ -379,8 +391,16 @@ function gambarKarya() {
     cocok.slice(0, tampilKarya).forEach(function (k) {
         const jenis = jenisKarya(k);
         const kartu = buatEl("div", "kartu");
-        if (k.gambar) kartu.appendChild(buatGambar(k.gambar, tr(k.judul), "gambar-karya"));
-        else kartu.appendChild(buatEl("div", "ikon", jenis === "proyek" ? "🛠️" : "🎮"));
+        const ikon = jenis === "proyek" ? "🛠️" : "🎮";
+        const sampul = gambarSampul(k);
+        if (sampul) {
+            // if the picture can't load, fall back to the icon
+            kartu.appendChild(buatGambar(sampul.src, tr(k.judul), sampul.kelas, function (img) {
+                img.replaceWith(buatEl("div", "ikon", ikon));
+            }));
+        } else {
+            kartu.appendChild(buatEl("div", "ikon", ikon));
+        }
         kartu.appendChild(buatEl("p", "meta", jenis === "proyek" ? t.filter_proyek : t.filter_game));
         kartu.appendChild(buatEl("h4", "", tr(k.judul)));
         if (k.deskripsi) kartu.appendChild(buatEl("p", "", tr(k.deskripsi)));
@@ -459,7 +479,8 @@ function gambarDetail() {
     wadah.lastChild.style.cssText = "color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;font-size:0.8125rem;margin:0 0 6px";
     wadah.appendChild(buatEl("h2", "judul", tr(k.judul)));
     if (k.deskripsi) wadah.appendChild(buatEl("p", "subjudul", tr(k.deskripsi)));
-    if (k.gambar) wadah.appendChild(buatGambar(k.gambar, tr(k.judul), "detail-gambar"));
+    const sampulDetail = gambarSampul(k);
+    if (sampulDetail) wadah.appendChild(buatGambar(sampulDetail.src, tr(k.judul), "detail-gambar"));
 
     // Summary cards: problem, goal, role, features, technologies
     const ringkas = buatEl("div", "kartu-grid detail-ringkas");
