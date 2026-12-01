@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<!-- This is the main HTML file for Ahza’s Corner. Games and awards live in data-game.js and data-award.js -->
+<html lang="id" data-theme="dark" data-ukuran="normal">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ahza’s Corner</title>
+
+    <!-- Apply saved settings before the page paints (prevents a flash) -->
+    <script>
+        (function () {
+            var r = document.documentElement, v = {};
+            try { v = { tema: localStorage.getItem("tema"), bahasa: localStorage.getItem("bahasa"), ukuran: localStorage.getItem("ukuran") }; } catch (e) {}
+            r.setAttribute("data-theme", v.tema || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+            r.setAttribute("data-ukuran", v.ukuran || "normal");
+            r.setAttribute("lang", v.bahasa || "id");
+        })();
+    </script>
+
+<style>
+    /* ===== Theme colors =====
+       Dark mode  = black + red
+       Light mode = white + cyan/blue  */
+    :root, [data-theme="dark"] {
+        --bg: #0a0a0b;
+        --bg-alt: #111113;
+        --surface: #17171a;
+        --border: #2b2b30;
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --accent: #e11d2e;
+        --accent-hover: #ff3344;
+        --on-accent: #ffffff;
+        --glow: rgba(225, 29, 46, 0.28);
+        --nav-bg: rgba(10, 10, 11, 0.88);
+        --hero-bg: radial-gradient(ellipse at 75% 0%, rgba(225, 29, 46, 0.22), transparent 60%);
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+    [data-theme="light"] {
+        --bg: #ffffff;
+        --bg-alt: #f1f8fc;
+        --surface: #ffffff;
+        --border: #cfe3ef;
+        --text: #0b2540;
+        --muted: #4b647a;
+        --accent: #0e7490;
+        --accent-hover: #155e75;
+        --on-accent: #ffffff;
+        --glow: rgba(14, 116, 144, 0.22);
+        --nav-bg: rgba(255, 255, 255, 0.9);
+        --hero-bg: radial-gradient(ellipse at 75% 0%, rgba(34, 211, 238, 0.28), transparent 60%);
+        --shadow: 0 10px 30px rgba(11, 37, 64, 0.12);
+    }
+
+    /* Text size setting: everything sized in rem scales with this */
+    html { font-size: 16px; }
+    html[data-ukuran="kecil"] { font-size: 14px; }
+    html[data-ukuran="besar"] { font-size: 18px; }
+
+    * { box-sizing: border-box; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+    body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        transition: background 0.25s, color 0.25s;
+    }
+
+    a { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+    .container { max-width: 1000px; margin: 0 auto; padding: 0 22px; }
+
+    /* ===== Navigation ===== */
+    nav {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--nav-bg);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 12px 22px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+    }
+    .brand { font-weight: 800; font-size: 1.1875rem; color: var(--text); text-decoration: none; white-space: nowrap; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-links a {
+        color: var(--muted);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.9375rem;
+        padding: 7px 12px;
+        border-radius: 8px;
+        white-space: nowrap;
+        transition: 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); background: var(--bg-alt); }
+    .nav-links a[aria-current="page"] { color: var(--text); background: var(--bg-alt); box-shadow: inset 0 -2px 0 var(--accent); }
+
+    /* ===== Settings (gear) ===== */
+    .pengaturan { position: relative; flex: none; }
+    .gear-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: 0.2s;
+    }
+    .gear-btn svg { width: 20px; height: 20px; transition: transform 0.4s; }
+    .gear-btn:hover, .gear-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
+    .gear-btn:hover svg, .gear-btn[aria-expanded="true"] svg { transform: rotate(60deg); }
+
+    .panel {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 12px);
+        width: min(290px, 86vw);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: var(--shadow);
+        text-align: left;
+    }
+    .panel.buka { display: block; }
+    .panel h5 { margin: 0 0 14px; font-size: 1.0rem; }
+    .grup { margin-bottom: 16px; }
+    .grup:last-child { margin-bottom: 0; }
+    .grup .label {
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+    }
+    .seg { display: flex; gap: 6px; }
+    .seg button {
+        flex: 1;
+        padding: 8px 6px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    .seg button:hover { border-color: var(--accent); }
+    .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+    /* ===== Views (the "pages" you switch between without reloading) ===== */
+    .view { display: none; min-height: 65vh; }
+    .view.aktif { display: block; animation: masuk 0.35s ease; }
+    @keyframes masuk { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+
+    /* ===== Hero ===== */
+    .hero { background: var(--hero-bg); padding: 80px 0 70px; }
+    .hero-inner { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
+    .eyebrow {
+        display: inline-block;
+        color: var(--accent);
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-size: 0.8125rem;
+        margin-bottom: 10px;
+    }
+    .hero h1 { font-size: 3.375rem; line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
+    .hero .peran { font-size: 1.375rem; font-weight: 600; color: var(--accent); margin: 0 0 16px; }
+    .hero .intro { color: var(--muted); font-size: 1.125rem; max-width: 520px; margin: 0 0 28px; }
+
+    .avatar {
+        flex: none;
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+        border: 5px solid var(--surface);
+        box-shadow: 0 0 0 3px var(--accent), 0 0 50px var(--glow);
+        color: var(--on-accent);
+        font-size: 5.625rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* ===== Buttons ===== */
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+        display: inline-block;
+        background: var(--accent);
+        color: var(--on-accent);
+        padding: 12px 24px;
+        border-radius: 10px;
+        border: 2px solid var(--accent);
+        font: inherit;
+        font-size: 1.0rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    .btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 8px 20px var(--glow); }
+    .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: var(--bg-alt); border-color: var(--accent); box-shadow: none; }
+    .btn-kecil { padding: 8px 16px; font-size: 0.875rem; }
+    .btn.nonaktif, .btn.nonaktif:hover {
+        background: transparent;
+        color: var(--muted);
+        border: 2px dashed var(--border);
+        transform: none;
+        box-shadow: none;
+        cursor: default;
+    }
+
+    /* ===== Sections ===== */
+    section { padding: 70px 0; }
+    section.alt { background: var(--bg-alt); }
+    .judul { margin: 0 0 8px; font-size: 2.0rem; letter-spacing: -0.01em; }
+    .judul::after {
+        content: "";
+        display: block;
+        width: 56px;
+        height: 4px;
+        background: var(--accent);
+        border-radius: 4px;
+        margin-top: 10px;
+    }
+    .subjudul { color: var(--muted); margin: 14px 0 30px; max-width: 640px; }
+
+    .tentang p.bio { color: var(--muted); font-size: 1.0625rem; max-width: 760px; margin-top: 22px; }
+    .tentang h3 { margin: 28px 0 12px; font-size: 1.125rem; }
+
+    .skills { display: flex; flex-wrap: wrap; gap: 10px; }
+    .skill {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 6px 16px;
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+    .skill:hover { border-color: var(--accent); }
+    .skill.tag { padding: 2px 11px; font-size: 0.75rem; color: var(--muted); }
+
+    /* ===== Cards ===== */
+    .kartu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .kartu {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 26px;
+        transition: 0.2s;
+        display: flex;
+        flex-direction: column;
+    }
+    .kartu:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: var(--shadow); }
+    .kartu .ikon { font-size: 1.875rem; margin-bottom: 10px; }
+    .kartu h4 { margin: 0 0 6px; font-size: 1.25rem; }
+    .kartu .meta { color: var(--accent); font-weight: 700; font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 10px; }
+    .kartu p { color: var(--muted); margin: 0 0 16px; }
+    .kartu .skills { gap: 6px; margin-bottom: 16px; }
+    .kartu .cta { margin-top: auto; }
+
+    .kosong {
+        grid-column: 1 / -1;
+        border: 2px dashed var(--border);
+        border-radius: 14px;
+        padding: 24px;
+        text-align: center;
+        color: var(--muted);
+        margin: 0;
+    }
+
+    /* ===== Search / filter / "show more" (keeps long lists tidy) ===== */
+    .alat { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .alat input[type="search"] {
+        flex: 1 1 220px;
+        min-width: 0;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.9375rem;
+    }
+    .alat input[type="search"]::placeholder { color: var(--muted); }
+    .alat .seg { flex: 0 1 auto; }
+    .alat .seg button { padding: 9px 16px; }
+    .lebih { text-align: center; margin-top: 26px; }
+    .lebih:empty { display: none; }
+
+    /* ===== Play window (Scratch games open in a pop-up on this page) ===== */
+    .main-latar {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(0, 0, 0, 0.78);
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+    .main-latar.buka { display: flex; }
+    .main-kotak {
+        width: min(640px, 100%);
+        max-height: 100%;
+        overflow-y: auto;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+    }
+    .main-atas { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .main-atas h4 { margin: 0; font-size: 1.125rem; }
+    .main-bingkai { width: 100%; aspect-ratio: 485 / 402; background: #000; border-radius: 10px; overflow: hidden; }
+    .main-bingkai iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+    /* ===== Contact ===== */
+    .kontak-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .kontak-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 20px;
+        color: var(--text);
+        text-decoration: none;
+        transition: 0.2s;
+    }
+    .kontak-item small { color: var(--accent); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.75rem; }
+    .kontak-item span { font-weight: 600; word-break: break-all; }
+    a.kontak-item:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: var(--shadow); }
+
+    /* ===== Footer ===== */
+    footer { border-top: 1px solid var(--border); background: var(--bg-alt); padding: 36px 0; text-align: center; }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-bottom: 14px; }
+    .footer-links a { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.9375rem; }
+    .footer-links a:hover, .footer-links a[aria-current="page"] { color: var(--accent); }
+    footer p { margin: 0; color: var(--muted); font-size: 0.875rem; }
+
+    /* ===== Mobile ===== */
+    @media (max-width: 720px) {
+        .hero { padding: 50px 0; }
+        .hero-inner { flex-direction: column-reverse; text-align: center; }
+        .hero h1 { font-size: 2.5rem; }
+        .hero .intro { margin-left: auto; margin-right: auto; }
+        .hero .cta { justify-content: center; }
+        .avatar { width: 160px; height: 160px; font-size: 4.0rem; }
+        .brand { font-size: 1.0rem; }
+        .nav-inner { gap: 10px; }
+        section { padding: 50px 0; }
+    }
+</style>
+</head>
+
+<body>
+
+<nav>
+    <div class="nav-inner">
+        <a class="brand" href="#beranda" data-view="beranda">Ahza’s <span>Corner</span></a>
+        <div class="nav-links">
+            <a href="#beranda" data-view="beranda" data-i18n="nav_beranda">Beranda</a>
+            <a href="#game" data-view="game" data-i18n="nav_karya">Game &amp; Proyek</a>
+            <a href="#penghargaan" data-view="penghargaan" data-i18n="nav_penghargaan">Penghargaan</a>
+            <a href="#kontak" data-view="kontak" data-i18n="nav_kontak">Kontak</a>
+        </div>
+
+        <!-- Settings: gear button + panel -->
+        <div class="pengaturan">
+            <button class="gear-btn" id="gear-btn" type="button" aria-expanded="false" aria-controls="panel" aria-label="Pengaturan" data-i18n-aria="set_judul">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
+
+            <div class="panel" id="panel" role="dialog" aria-label="Pengaturan">
+                <h5 data-i18n="set_judul">Pengaturan</h5>
+
+                <div class="grup">
+                    <div class="label" data-i18n="set_tema">Tema</div>
+                    <div class="seg" data-grup="tema">
+                        <button type="button" data-nilai="dark" data-i18n="set_gelap">Gelap</button>
+                        <button type="button" data-nilai="light" data-i18n="set_terang">Terang</button>
+                    </div>
+                </div>
+
+                <div class="grup">
+                    <div class="label" data-i18n="set_bahasa">Bahasa</div>
+                    <div class="seg" data-grup="bahasa">
+                        <button type="button" data-nilai="id">Indonesia</button>
+                        <button type="button" data-nilai="en">English</button>
+                    </div>
+                </div>
+
+                <div class="grup">
+                    <div class="label" data-i18n="set_ukuran">Ukuran teks</div>
+                    <div class="seg" data-grup="ukuran">
+                        <button type="button" data-nilai="kecil" data-i18n="set_kecil">Kecil</button>
+                        <button type="button" data-nilai="normal" data-i18n="set_normal">Normal</button>
+                        <button type="button" data-nilai="besar" data-i18n="set_besar">Besar</button>
+                    </div>
+                </div>
+
+                <!-- To add another setting: copy a <div class="grup"> block above -->
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- =====================================================
+     VIEW 1: Beranda (hero + about + shortcuts)
+     ===================================================== -->
+<div class="view" id="view-beranda">
+    <header class="hero">
+        <div class="container hero-inner">
+            <div>
+                <span class="eyebrow">Ahza’s Corner</span>
+                <h1>Althof Ahza</h1>
+                <p class="peran" data-i18n="hero_peran">Game Creator &amp; Pelajar Coding</p>
+                <p class="intro" data-i18n="hero_intro">Selamat datang! Di sini aku memperbarui game, proyek, penghargaan, dan banyak lagi.</p>
+                <div class="cta">
+                    <a class="btn" href="#game" data-i18n="hero_btn1">Lihat Karya</a>
+                    <a class="btn btn-outline" href="#kontak" data-i18n="hero_btn2">Hubungi Aku</a>
+                </div>
+            </div>
+            <!-- To use a photo: replace the letter A with <img src="foto.jpg" alt="Foto Althof Ahza"> -->
+            <div class="avatar"><img src="Pfp.jpeg" alt="Foto Althof Ahza"></div>
+        </div>
+    </header>
+
+    <section class="alt">
+        <div class="container tentang">
+            <h2 class="judul" data-i18n="tentang_judul">Tentang Aku</h2>
+            <p class="bio" data-i18n="tentang_bio"></p>
+            <h3 data-i18n="tentang_skill">Keahlian</h3>
+            <div class="skills" id="daftar-skill"></div>
+        </div>
+    </section>
+
+    <section>
+        <div class="container">
+            <div class="kartu-grid" id="pintasan"></div>
+        </div>
+    </section>
+</div>
+
+<!-- =====================================================
+     VIEW 2: Game & Proyek (list lives in data-game.js)
+     ===================================================== -->
+<div class="view" id="view-game">
+    <section>
+        <div class="container">
+            <h2 class="judul" data-i18n="karya_judul">Game &amp; Proyek</h2>
+            <p class="subjudul" data-i18n="karya_sub"></p>
+
+            <div class="alat">
+                <input type="search" id="cari-karya" data-i18n-ph="cari" placeholder="Cari…" aria-label="Cari">
+                <div class="seg" id="filter-karya">
+                    <button type="button" data-filter="semua" data-i18n="filter_semua">Semua</button>
+                    <button type="button" data-filter="game" data-i18n="filter_game">Game</button>
+                    <button type="button" data-filter="proyek" data-i18n="filter_proyek">Proyek</button>
+                </div>
+                <a class="btn btn-kecil btn-outline" id="tombol-github" target="_blank" rel="noopener" data-i18n="karya_github">Lihat di GitHub</a>
+            </div>
+
+            <div class="kartu-grid" id="daftar-karya"></div>
+            <div class="lebih" id="lebih-karya"></div>
+        </div>
+    </section>
+</div>
+
+<!-- =====================================================
+     VIEW 3: Penghargaan (list lives in data-award.js)
+     ===================================================== -->
+<div class="view" id="view-penghargaan">
+    <section>
+        <div class="container">
+            <h2 class="judul" data-i18n="award_judul">Penghargaan</h2>
+            <p class="subjudul" data-i18n="award_sub"></p>
+
+            <div class="alat">
+                <input type="search" id="cari-award" data-i18n-ph="cari" placeholder="Cari…" aria-label="Cari">
+            </div>
+
+            <div class="kartu-grid" id="daftar-penghargaan"></div>
+            <div class="lebih" id="lebih-award"></div>
+        </div>
+    </section>
+</div>
+
+<!-- =====================================================
+     VIEW 4: Kontak
+     ===================================================== -->
+<div class="view" id="view-kontak">
+    <section>
+        <div class="container">
+            <h2 class="judul" data-i18n="kontak_judul">Kontak</h2>
+            <p class="subjudul" data-i18n="kontak_sub"></p>
+            <div class="kontak-list" id="daftar-kontak"></div>
+        </div>
+    </section>
+</div>
+
+<footer>
+    <div class="container">
+        <div class="footer-links">
+            <a href="#beranda" data-view="beranda" data-i18n="nav_beranda">Beranda</a>
+            <a href="#game" data-view="game" data-i18n="nav_karya">Game &amp; Proyek</a>
+            <a href="#penghargaan" data-view="penghargaan" data-i18n="nav_penghargaan">Penghargaan</a>
+            <a href="#kontak" data-view="kontak" data-i18n="nav_kontak">Kontak</a>
+            <a href="https://github.com/AltopAhza" target="_blank" rel="noopener">GitHub</a>
+        </div>
+        <p>© 2026 Ahza’s Corner • Althof Ahza</p>
+    </div>
+</footer>
+
+<!-- Play window -->
+<div class="main-latar" id="main-latar">
+    <div class="main-kotak" role="dialog" aria-modal="true" aria-labelledby="main-judul">
+        <div class="main-atas">
+            <h4 id="main-judul"></h4>
+            <button type="button" class="btn btn-kecil btn-outline" id="main-tutup" data-i18n="tutup">Tutup</button>
+        </div>
+        <div class="main-bingkai" id="main-bingkai"></div>
+    </div>
+</div>
+
+<!-- Your lists (edit these two files to add games and awards) -->
+<script src="data-game.js"></script>
+<script src="data-award.js"></script>
+
+<script>
+    // =====================================================
+    //  1. TEXT IN TWO LANGUAGES  (id = Indonesia, en = English)
+    //  To change a sentence, edit it here. To add a new one, add the same
+    //  key in BOTH languages and use data-i18n="key" in the HTML.
+    // =====================================================
+    const TEKS = {
+        id: {
+            nav_beranda: "Beranda", nav_karya: "Game & Proyek", nav_penghargaan: "Penghargaan", nav_kontak: "Kontak",
+            hero_peran: "Game Creator & Pelajar Coding",
+            hero_intro: "Selamat datang di Cornerku! Di sini aku memperbarui game, proyek, penghargaan, dan banyak lagi.",
+            hero_btn1: "Lihat Karya", hero_btn2: "Hubungi Aku",
+            tentang_judul: "Tentang Aku",
+            tentang_bio: "Hallo, nama saya Althof Ahza atau Ahza untuk singkatnya. Di sini ssya akan mendokumentasikan Game, Proyek, dan Penghargaaan yang saya dapatkan. saya ini hanya orang yang masih belajar dalam coding dan web development. saya akan selalu belajar dan berusaha menajadi sukses. saat ini saya sedang belajar html, css, javascript, dan scratch. saya akan terus belajar dan meningkatkan skill saya.",
+            tentang_skill: "Keahlian",
+            karya_judul: "Game & Proyek",
+            karya_sub: "Semua game dan proyek yang pernah aku buat. Gunakan pencarian atau filter untuk menemukannya.",
+            karya_github: "Lihat di GitHub", karya_soon: "Segera hadir", karya_buka: "Buka", karya_main: "Mainkan", tutup: "Tutup",
+            karya_game: "Game", karya_game_desc: "Kumpulan game buatanku, termasuk game Scratch.",
+            karya_proyek: "Proyek", karya_proyek_desc: "Proyek yang sedang dan sudah aku kerjakan.",
+            award_judul: "Penghargaan", award_sub: "Prestasi, lomba, dan sertifikat yang pernah aku dapatkan.",
+            award_desc: "Prestasi, lomba, dan sertifikat yang pernah aku dapatkan.",
+            kosong_karya: "Game dan proyek akan ditambahkan di sini.",
+            kosong_award: "Penghargaan akan ditambahkan di sini.",
+            tidak_ada: "Tidak ada hasil yang cocok.",
+            cari: "Cari…", filter_semua: "Semua", filter_game: "Game", filter_proyek: "Proyek",
+            lebih: "Tampilkan lebih banyak", item: "item", lihat_semua: "Lihat semua",
+            kontak_judul: "Kontak", kontak_sub: "Mau ngobrol atau kerja sama? Kamu bisa menghubungi aku lewat salah satu cara di bawah ini.",
+            set_judul: "Pengaturan", set_tema: "Tema", set_gelap: "Gelap", set_terang: "Terang",
+            set_bahasa: "Bahasa", set_ukuran: "Ukuran teks", set_kecil: "Kecil", set_normal: "Normal", set_besar: "Besar"
+        },
+        en: {
+            nav_beranda: "Home", nav_karya: "Games & Projects", nav_penghargaan: "Awards", nav_kontak: "Contact",
+            hero_peran: "Game Creator & Coding Student",
+            hero_intro: "Welcome to my Corner! Here I will keep updating my games, projects, awards, and more.",
+            hero_btn1: "See My Work", hero_btn2: "Contact Me",
+            tentang_judul: "About Me",
+            tentang_bio: "Hello, my name is Althof Ahza or Ahza for short. Here I will document the Games, Projects, and Awards that I have received. I am just someone who is still learning coding and web development. I will always learn and strive to be successful. as of right now, i am learning html, css, javascript, and scratch. i will keep learning and improving my skills.",
+            tentang_skill: "Skills",
+            karya_judul: "Games & Projects",
+            karya_sub: "All the games and projects I’ve made. Use search or the filter to find them.",
+            karya_github: "View on GitHub", karya_soon: "Coming soon", karya_buka: "Open", karya_main: "Play", tutup: "Close",
+            karya_game: "Games", karya_game_desc: "A collection of the games I’ve made, including Scratch games.",
+            karya_proyek: "Projects", karya_proyek_desc: "Projects I’m working on and have completed.",
+            award_judul: "Awards", award_sub: "Achievements, competitions, and certificates I’ve received.",
+            award_desc: "Achievements, competitions, and certificates I’ve received.",
+            kosong_karya: "Games and projects will be added here.",
+            kosong_award: "Awards will be added here.",
+            tidak_ada: "No matching results.",
+            cari: "Search…", filter_semua: "All", filter_game: "Games", filter_proyek: "Projects",
+            lebih: "Show more", item: "items", lihat_semua: "See all",
+            kontak_judul: "Contact", kontak_sub: "Want to chat or work together? You can reach me in any of the ways below.",
+            set_judul: "Settings", set_tema: "Theme", set_gelap: "Dark", set_terang: "Light",
+            set_bahasa: "Language", set_ukuran: "Text size", set_kecil: "Small", set_normal: "Normal", set_besar: "Large"
+        }
+    };
+
+    // =====================================================
+    //  2. YOUR CONTENT
+    //  Games & projects  -> edit data-game.js
+    //  Awards            -> edit data-award.js
+    //  Skills / contact / GitHub -> edit below
+    // =====================================================
+    const daftarSkill = ["HTML", "CSS", "JavaScript", "Scratch", "Game Design"];
+    const linkGithub = "https://github.com/AltopAhza?tab=repositories";
+
+    const daftarKontak = [
+        { label: "Email",     teks: "ahzaalthof@gmail.com", link: "mailto:ahzaalthof@gmail.com" },
+        { label: "GitHub",    teks: "AltopAhza",            link: "https://github.com/AltopAhza" },
+        { label: "TikTok",    teks: "@althof_ahza",         link: "https://www.tiktok.com/@althof_ahza" },
+        { label: "Instagram", teks: "@alth0f_8hza",         link: "https://www.instagram.com/alth0f_8hza/" }
+    ];
+
+    // How many cards show at first, and how many more each click of "Show more" adds.
+    const PER_HALAMAN = 6;
+
+    // =====================================================
+    //  3. VIEWS (switching "pages" without reloading)
+    //  Each view has an address like #game, so links and the back button work.
+    // =====================================================
+    const VIEWS = ["beranda", "game", "penghargaan", "kontak"];
+    const ALIAS = { tentang: "beranda", karya: "game", proyek: "game" };   // old addresses still work
+    let viewSekarang = null;
+
+    function tampilView() {
+        let h = (location.hash || "").slice(1);
+        if (ALIAS[h]) h = ALIAS[h];
+        if (VIEWS.indexOf(h) < 0) h = "beranda";
+
+        document.querySelectorAll(".view").forEach(function (v) {
+            v.classList.toggle("aktif", v.id === "view-" + h);
+        });
+        document.querySelectorAll("[data-view]").forEach(function (a) {
+            if (a.dataset.view === h) a.setAttribute("aria-current", "page");
+            else a.removeAttribute("aria-current");
+        });
+        if (h !== viewSekarang) {
+            window.scrollTo(0, 0);
+            viewSekarang = h;
+        }
+    }
+    window.addEventListener("hashchange", tampilView);
+
+    // =====================================================
+    //  4. SETTINGS (gear icon)
+    // =====================================================
+    const root = document.documentElement;
+    const gearBtn = document.getElementById("gear-btn");
+    const panel = document.getElementById("panel");
+
+    function simpan(kunci, nilai) {
+        try { localStorage.setItem(kunci, nilai); } catch (e) {}
+    }
+
+    function bahasa() { return root.getAttribute("lang") === "en" ? "en" : "id"; }
+    function tr(nilai) {                       // text or {id, en}
+        if (nilai && typeof nilai === "object") return nilai[bahasa()] || nilai.id || "";
+        return nilai || "";
+    }
+    function semuaTeks(nilai) {                // every language joined, for searching
+        if (nilai && typeof nilai === "object") return Object.keys(nilai).map(function (k) { return nilai[k]; }).join(" ");
+        return nilai || "";
+    }
+
+    function tandaiTombol() {
+        panel.querySelectorAll(".seg").forEach(function (grup) {
+            const aktif = grup.dataset.grup === "tema" ? root.getAttribute("data-theme")
+                        : grup.dataset.grup === "bahasa" ? bahasa()
+                        : root.getAttribute("data-ukuran");
+            grup.querySelectorAll("button").forEach(function (b) {
+                b.setAttribute("aria-pressed", String(b.dataset.nilai === aktif));
+            });
+        });
+    }
+
+    function terapkanBahasa() {
+        const kamus = TEKS[bahasa()];
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+            if (kamus[el.dataset.i18n] !== undefined) el.textContent = kamus[el.dataset.i18n];
+        });
+        document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+            el.setAttribute("aria-label", kamus[el.dataset.i18nAria]);
+        });
+        document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
+            el.setAttribute("placeholder", kamus[el.dataset.i18nPh]);
+            el.setAttribute("aria-label", kamus[el.dataset.i18nPh]);
+        });
+        panel.setAttribute("aria-label", kamus.set_judul);
+        tampilkanKonten();   // lists that contain translated text
+        tandaiTombol();
+    }
+
+    panel.addEventListener("click", function (e) {
+        const tombol = e.target.closest("button[data-nilai]");
+        if (!tombol) return;
+        const grup = tombol.parentElement.dataset.grup;
+        const nilai = tombol.dataset.nilai;
+
+        if (grup === "tema") { root.setAttribute("data-theme", nilai); simpan("tema", nilai); }
+        if (grup === "ukuran") { root.setAttribute("data-ukuran", nilai); simpan("ukuran", nilai); }
+        if (grup === "bahasa") { root.setAttribute("lang", nilai); simpan("bahasa", nilai); terapkanBahasa(); }
+        tandaiTombol();
+    });
+
+    function bukaPanel(buka) {
+        panel.classList.toggle("buka", buka);
+        gearBtn.setAttribute("aria-expanded", String(buka));
+    }
+    gearBtn.addEventListener("click", function () { bukaPanel(!panel.classList.contains("buka")); });
+    document.addEventListener("click", function (e) {
+        if (!e.target.closest(".pengaturan")) bukaPanel(false);
+    });
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { bukaPanel(false); gearBtn.focus(); }
+    });
+
+    // =====================================================
+    //  5. BUILDING THE LISTS
+    // =====================================================
+    function buatEl(tag, kelas, teks) {
+        const e = document.createElement(tag);
+        if (kelas) e.className = kelas;
+        if (teks) e.textContent = teks;
+        return e;
+    }
+
+    function buatTombol(link, teks, kelas) {
+        if (!link) {
+            return buatEl("span", "btn btn-kecil nonaktif", TEKS[bahasa()].karya_soon);
+        }
+        const a = buatEl("a", "btn btn-kecil " + (kelas || ""), teks + " ↗");
+        a.href = link;
+        a.target = "_blank";
+        a.rel = "noopener";
+        return a;
+    }
+
+    // "Show more" button shared by games and awards
+    function tombolLebih(wadah, sisa, saatKlik) {
+        wadah.innerHTML = "";
+        if (sisa <= 0) return;
+        const b = buatEl("button", "btn btn-outline", TEKS[bahasa()].lebih + " (" + sisa + ")");
+        b.type = "button";
+        b.addEventListener("click", saatKlik);
+        wadah.appendChild(b);
+    }
+
+    // ---- Play window ----
+    // A Scratch link (https://scratch.mit.edu/projects/123/) becomes playable automatically.
+    // For other games you can add  embed: "https://...."  in data-game.js.
+    function alamatEmbed(k) {
+        if (k.embed) return k.embed;
+        const m = /^https:\/\/scratch\.mit\.edu\/projects\/(\d+)/.exec(k.link || "");
+        return m ? "https://scratch.mit.edu/projects/" + m[1] + "/embed" : "";
+    }
+
+    const mainLatar = document.getElementById("main-latar");
+    const mainBingkai = document.getElementById("main-bingkai");
+
+    function bukaMain(judul, alamat) {
+        document.getElementById("main-judul").textContent = judul;
+        mainBingkai.innerHTML = "";
+        const f = document.createElement("iframe");
+        f.src = alamat;
+        f.title = judul;
+        f.setAttribute("allowfullscreen", "");
+        f.setAttribute("allow", "fullscreen; autoplay");
+        f.setAttribute("scrolling", "no");
+        mainBingkai.appendChild(f);
+        mainLatar.classList.add("buka");
+        document.getElementById("main-tutup").focus();
+    }
+    function tutupMain() {
+        mainLatar.classList.remove("buka");
+        mainBingkai.innerHTML = "";          // removing it also stops the game
+    }
+    document.getElementById("main-tutup").addEventListener("click", tutupMain);
+    mainLatar.addEventListener("click", function (e) { if (e.target === mainLatar) tutupMain(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") tutupMain(); });
+
+    // ---- Games & projects ----
+    let filterKarya = "semua";
+    let cariKarya = "";
+    let tampilKarya = PER_HALAMAN;
+
+    function gambarKarya() {
+        const t = TEKS[bahasa()];
+        const wadah = document.getElementById("daftar-karya");
+        wadah.innerHTML = "";
+
+        if (daftarKarya.length === 0) {
+            wadah.appendChild(buatEl("p", "kosong", t.kosong_karya));
+            document.getElementById("lebih-karya").innerHTML = "";
+            return;
+        }
+
+        const cocok = daftarKarya.filter(function (k) {
+            if (filterKarya !== "semua" && k.jenis !== filterKarya) return false;
+            if (!cariKarya) return true;
+            const teks = (semuaTeks(k.judul) + " " + semuaTeks(k.deskripsi) + " " + (k.tag || []).join(" ")).toLowerCase();
+            return teks.indexOf(cariKarya) >= 0;
+        });
+
+        if (cocok.length === 0) wadah.appendChild(buatEl("p", "kosong", t.tidak_ada));
+
+        cocok.slice(0, tampilKarya).forEach(function (k) {
+            const kartu = buatEl("div", "kartu");
+            kartu.appendChild(buatEl("div", "ikon", k.jenis === "proyek" ? "🛠️" : "🎮"));
+            kartu.appendChild(buatEl("p", "meta", k.jenis === "proyek" ? t.filter_proyek : t.filter_game));
+            kartu.appendChild(buatEl("h4", "", tr(k.judul)));
+            if (k.deskripsi) kartu.appendChild(buatEl("p", "", tr(k.deskripsi)));
+            if (k.tag && k.tag.length) {
+                const tags = buatEl("div", "skills");
+                k.tag.forEach(function (x) { tags.appendChild(buatEl("span", "skill tag", x)); });
+                kartu.appendChild(tags);
+            }
+            const baris = buatEl("div", "cta");
+            const embed = alamatEmbed(k);
+            if (embed) {
+                // playable right here on the page
+                const main = buatEl("button", "btn btn-kecil", "▶ " + t.karya_main);
+                main.type = "button";
+                main.addEventListener("click", function () { bukaMain(tr(k.judul), embed); });
+                baris.appendChild(main);
+                if (k.link) baris.appendChild(buatTombol(k.link, t.karya_buka, "btn-outline"));
+            } else {
+                baris.appendChild(buatTombol(k.link, t.karya_buka));
+            }
+            kartu.appendChild(baris);
+            wadah.appendChild(kartu);
+        });
+
+        tombolLebih(document.getElementById("lebih-karya"), cocok.length - tampilKarya, function () {
+            tampilKarya += PER_HALAMAN;
+            gambarKarya();
+        });
+    }
+
+    document.getElementById("cari-karya").addEventListener("input", function (e) {
+        cariKarya = e.target.value.trim().toLowerCase();
+        tampilKarya = PER_HALAMAN;
+        gambarKarya();
+    });
+    document.getElementById("filter-karya").addEventListener("click", function (e) {
+        const b = e.target.closest("button[data-filter]");
+        if (!b) return;
+        filterKarya = b.dataset.filter;
+        tampilKarya = PER_HALAMAN;
+        tandaiFilter();
+        gambarKarya();
+    });
+    function tandaiFilter() {
+        document.querySelectorAll("#filter-karya button").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b.dataset.filter === filterKarya));
+        });
+    }
+
+    // ---- Awards ----
+    let cariAward = "";
+    let tampilAward = PER_HALAMAN;
+
+    function gambarAward() {
+        const t = TEKS[bahasa()];
+        const wadah = document.getElementById("daftar-penghargaan");
+        wadah.innerHTML = "";
+
+        if (daftarPenghargaan.length === 0) {
+            wadah.appendChild(buatEl("p", "kosong", t.kosong_award));
+            document.getElementById("lebih-award").innerHTML = "";
+            return;
+        }
+
+        // newest year first
+        const urut = daftarPenghargaan.slice().sort(function (a, b) {
+            return String(b.tahun || "").localeCompare(String(a.tahun || ""));
+        });
+        const cocok = urut.filter(function (d) {
+            if (!cariAward) return true;
+            const teks = (semuaTeks(d.judul) + " " + semuaTeks(d.deskripsi) + " " + (d.penyelenggara || "") + " " + (d.tahun || "")).toLowerCase();
+            return teks.indexOf(cariAward) >= 0;
+        });
+
+        if (cocok.length === 0) wadah.appendChild(buatEl("p", "kosong", t.tidak_ada));
+
+        cocok.slice(0, tampilAward).forEach(function (d) {
+            const kartu = buatEl("div", "kartu");
+            const meta = [d.penyelenggara, d.tahun].filter(Boolean).join(" • ");
+            if (meta) kartu.appendChild(buatEl("p", "meta", meta));
+            kartu.appendChild(buatEl("h4", "", "🏆 " + tr(d.judul)));
+            if (d.deskripsi) kartu.appendChild(buatEl("p", "", tr(d.deskripsi)));
+            wadah.appendChild(kartu);
+        });
+
+        tombolLebih(document.getElementById("lebih-award"), cocok.length - tampilAward, function () {
+            tampilAward += PER_HALAMAN;
+            gambarAward();
+        });
+    }
+
+    document.getElementById("cari-award").addEventListener("input", function (e) {
+        cariAward = e.target.value.trim().toLowerCase();
+        tampilAward = PER_HALAMAN;
+        gambarAward();
+    });
+
+    // ---- Everything else ----
+    function tampilkanKonten() {
+        const t = TEKS[bahasa()];
+
+        // Skills
+        const wadahSkill = document.getElementById("daftar-skill");
+        wadahSkill.innerHTML = "";
+        daftarSkill.forEach(function (s) { wadahSkill.appendChild(buatEl("span", "skill", s)); });
+
+        // Shortcut cards on the home view (counts update by themselves)
+        const pintasan = [
+            { ikon: "🎮", judul: t.karya_judul, desk: t.karya_game_desc, jumlah: daftarKarya.length, link: "#game" },
+            { ikon: "🏆", judul: t.award_judul, desk: t.award_desc, jumlah: daftarPenghargaan.length, link: "#penghargaan" }
+        ];
+        const wadahPintas = document.getElementById("pintasan");
+        wadahPintas.innerHTML = "";
+        pintasan.forEach(function (p) {
+            const kartu = buatEl("div", "kartu");
+            kartu.appendChild(buatEl("div", "ikon", p.ikon));
+            kartu.appendChild(buatEl("h4", "", p.judul));
+            kartu.appendChild(buatEl("p", "", p.desk));
+            kartu.appendChild(buatEl("p", "meta", p.jumlah + " " + t.item));
+            const baris = buatEl("div", "cta");
+            const a = buatEl("a", "btn btn-kecil", t.lihat_semua);
+            a.href = p.link;
+            baris.appendChild(a);
+            kartu.appendChild(baris);
+            wadahPintas.appendChild(kartu);
+        });
+
+        // GitHub button on the games view
+        document.getElementById("tombol-github").href = linkGithub;
+
+        gambarKarya();
+        gambarAward();
+
+        // Contact
+        const wadahKontak = document.getElementById("daftar-kontak");
+        wadahKontak.innerHTML = "";
+        daftarKontak.forEach(function (k) {
+            const item = buatEl("a", "kontak-item");
+            item.appendChild(buatEl("small", "", k.label));
+            item.appendChild(buatEl("span", "", k.teks));
+            item.href = k.link;
+            if (k.link.indexOf("http") === 0) { item.target = "_blank"; item.rel = "noopener"; }
+            wadahKontak.appendChild(item);
+        });
+    }
+
+    // Start
+    tampilView();
+    tandaiFilter();
+    terapkanBahasa();
+</script>
+
+</body>
+</html>
