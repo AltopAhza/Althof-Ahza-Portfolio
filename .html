@@ -312,6 +312,24 @@
     .alat input[type="search"]::placeholder { color: var(--muted); }
     .alat .seg { flex: 0 1 auto; }
     .alat .seg button { padding: 9px 16px; }
+    .sub-h { margin: 34px 0 16px; font-size: 1.375rem; }
+    .sub-h:first-of-type { margin-top: 8px; }
+    .kartu .jenjang { color: var(--text); font-weight: 600; margin: 0 0 8px; }
+    .kartu .baris-sekolah { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .kartu .baris-sekolah .meta { margin: 0; }
+   .kartu .logo-sekolah {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    object-fit: contain;
+    background: #ffffff;          /* dark mode: white box */
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+}
+[data-theme="light"] .kartu .logo-sekolah {
+    background: #000000;          /* light mode: black box */
+    }
     .lebih { text-align: center; margin-top: 26px; }
     .lebih:empty { display: none; }
 
@@ -453,7 +471,7 @@
                     <a class="btn btn-outline" href="#kontak" data-i18n="hero_btn2">Hubungi Aku</a>
                 </div>
             </div>
-            <!-- To use a photo: replace the letter A with <img src="foto.jpg" alt="Foto Althof Ahza"> -->
+            <!-- To use a photo: replace the letter A with <img src="foto.jpeg" alt="Foto Althof Ahza"> -->
             <div class="avatar"><img src="Pfp.jpeg" alt="Foto Althof Ahza"></div>
         </div>
     </header>
@@ -505,9 +523,13 @@
 <div class="view" id="view-penghargaan">
     <section>
         <div class="container">
-            <h2 class="judul" data-i18n="award_judul">Penghargaan</h2>
+            <h2 class="judul" data-i18n="edu_award_judul">Pendidikan &amp; Penghargaan</h2>
             <p class="subjudul" data-i18n="award_sub"></p>
 
+            <h3 class="sub-h" data-i18n="edu_judul">Pendidikan</h3>
+            <div class="kartu-grid" id="daftar-pendidikan"></div>
+
+            <h3 class="sub-h" data-i18n="award_judul">Penghargaan</h3>
             <div class="alat">
                 <input type="search" id="cari-award" data-i18n-ph="cari" placeholder="Cari…" aria-label="Cari">
             </div>
@@ -567,12 +589,12 @@
     // =====================================================
     const TEKS = {
         id: {
-            nav_beranda: "Beranda", nav_karya: "Game & Proyek", nav_penghargaan: "Penghargaan", nav_kontak: "Kontak",
+            nav_beranda: "Beranda", nav_karya: "Game & Proyek", nav_penghargaan: "Pendidikan & Penghargaan", nav_kontak: "Kontak",
             hero_peran: "Game Creator & Pelajar Coding",
-            hero_intro: "Selamat datang di Cornerku! Di sini aku memperbarui game, proyek, penghargaan, dan banyak lagi.",
+            hero_intro: "Selamat datang! Di sini aku memperbarui game, proyek, penghargaan, dan banyak lagi.",
             hero_btn1: "Lihat Karya", hero_btn2: "Hubungi Aku",
             tentang_judul: "Tentang Aku",
-            tentang_bio: "Hallo, nama saya Althof Ahza atau Ahza untuk singkatnya. Di sini ssya akan mendokumentasikan Game, Proyek, dan Penghargaaan yang saya dapatkan. saya ini hanya orang yang masih belajar dalam coding dan web development. saya akan selalu belajar dan berusaha menajadi sukses. saat ini saya sedang belajar html, css, javascript, dan scratch. saya akan terus belajar dan meningkatkan skill saya.",
+            tentang_bio: "Halo, nama saya Ahza! Di sini saya mendokumentasikan game, proyek, dan penghargaan yang sudah saya raih. Saya suka membuat game yang seru dan kreatif. Dengan pengalaman dalam HTML, CSS, JavaScript, dan Scratch, saya berkomitmen menghadirkan pengalaman bermain yang menyenangkan dan mendidik.",
             tentang_skill: "Keahlian",
             karya_judul: "Game & Proyek",
             karya_sub: "Semua game dan proyek yang pernah aku buat. Gunakan pencarian atau filter untuk menemukannya.",
@@ -580,7 +602,9 @@
             karya_game: "Game", karya_game_desc: "Kumpulan game buatanku, termasuk game Scratch.",
             karya_proyek: "Proyek", karya_proyek_desc: "Proyek yang sedang dan sudah aku kerjakan.",
             award_judul: "Penghargaan", award_sub: "Prestasi, lomba, dan sertifikat yang pernah aku dapatkan.",
-            award_desc: "Prestasi, lomba, dan sertifikat yang pernah aku dapatkan.",
+            award_desc: "Riwayat pendidikan, prestasi, lomba, dan sertifikat yang pernah aku dapatkan.",
+            edu_award_judul: "Pendidikan & Penghargaan", edu_judul: "Pendidikan",
+            edu_kosong: "Riwayat pendidikan akan ditambahkan di sini.", edu_jurusan: "Jurusan",
             kosong_karya: "Game dan proyek akan ditambahkan di sini.",
             kosong_award: "Penghargaan akan ditambahkan di sini.",
             tidak_ada: "Tidak ada hasil yang cocok.",
@@ -591,12 +615,12 @@
             set_bahasa: "Bahasa", set_ukuran: "Ukuran teks", set_kecil: "Kecil", set_normal: "Normal", set_besar: "Besar"
         },
         en: {
-            nav_beranda: "Home", nav_karya: "Games & Projects", nav_penghargaan: "Awards", nav_kontak: "Contact",
+            nav_beranda: "Home", nav_karya: "Games & Projects", nav_penghargaan: "Education & Awards", nav_kontak: "Contact",
             hero_peran: "Game Creator & Coding Student",
-            hero_intro: "Welcome to my Corner! Here I will keep updating my games, projects, awards, and more.",
+            hero_intro: "Welcome! Here I keep updating my games, projects, awards, and more.",
             hero_btn1: "See My Work", hero_btn2: "Contact Me",
             tentang_judul: "About Me",
-            tentang_bio: "Hello, my name is Althof Ahza or Ahza for short. Here I will document the Games, Projects, and Awards that I have received. I am just someone who is still learning coding and web development. I will always learn and strive to be successful. as of right now, i am learning html, css, javascript, and scratch. i will keep learning and improving my skills.",
+            tentang_bio: "Hi, I’m Ahza! Here I document the games, projects, and awards I’ve earned. I enjoy making fun and creative games. With experience in HTML, CSS, JavaScript, and Scratch, I’m committed to delivering enjoyable and educational play experiences.",
             tentang_skill: "Skills",
             karya_judul: "Games & Projects",
             karya_sub: "All the games and projects I’ve made. Use search or the filter to find them.",
@@ -604,7 +628,9 @@
             karya_game: "Games", karya_game_desc: "A collection of the games I’ve made, including Scratch games.",
             karya_proyek: "Projects", karya_proyek_desc: "Projects I’m working on and have completed.",
             award_judul: "Awards", award_sub: "Achievements, competitions, and certificates I’ve received.",
-            award_desc: "Achievements, competitions, and certificates I’ve received.",
+            award_desc: "My education, achievements, competitions, and certificates.",
+            edu_award_judul: "Education & Awards", edu_judul: "Education",
+            edu_kosong: "My education history will be added here.", edu_jurusan: "Major",
             kosong_karya: "Games and projects will be added here.",
             kosong_award: "Awards will be added here.",
             tidak_ada: "No matching results.",
@@ -640,7 +666,7 @@
     //  Each view has an address like #game, so links and the back button work.
     // =====================================================
     const VIEWS = ["beranda", "game", "penghargaan", "kontak"];
-    const ALIAS = { tentang: "beranda", karya: "game", proyek: "game" };   // old addresses still work
+    const ALIAS = { tentang: "beranda", karya: "game", proyek: "game", pendidikan: "penghargaan", education: "penghargaan", awards: "penghargaan" };   // old addresses still work
     let viewSekarang = null;
 
     function tampilView() {
@@ -876,6 +902,43 @@
         });
     }
 
+    // ---- Education (list lives in data-award.js; the page still works if it is missing) ----
+    const dataPendidikan = (typeof daftarPendidikan !== "undefined") ? daftarPendidikan : [];
+
+    function gambarPendidikan() {
+        const t = TEKS[bahasa()];
+        const wadah = document.getElementById("daftar-pendidikan");
+        wadah.innerHTML = "";
+
+        if (dataPendidikan.length === 0) {
+            wadah.appendChild(buatEl("p", "kosong", t.edu_kosong));
+            return;
+        }
+        dataPendidikan.forEach(function (d) {
+            const kartu = buatEl("div", "kartu");
+            // Top row: school picture (only if you gave one) next to the years
+            if (d.gambar || d.tahun) {
+                const baris = buatEl("div", "baris-sekolah");
+                if (d.gambar) {
+                    const img = document.createElement("img");
+                    img.className = "logo-sekolah";
+                    img.src = d.gambar;
+                    img.alt = tr(d.sekolah);
+                    img.loading = "lazy";
+                    img.addEventListener("error", function () { img.remove(); });   // broken path: just hide it
+                    baris.appendChild(img);
+                }
+                if (d.tahun) baris.appendChild(buatEl("p", "meta", d.tahun));
+                kartu.appendChild(baris);
+            }
+            kartu.appendChild(buatEl("h4", "", (d.gambar ? "" : "🎓 ") + tr(d.sekolah)));
+            if (d.jurusan) kartu.appendChild(buatEl("p", "jenjang", t.edu_jurusan + ": " + tr(d.jurusan)));
+            if (d.jenjang) kartu.appendChild(buatEl("p", "jenjang", tr(d.jenjang)));
+            if (d.deskripsi) kartu.appendChild(buatEl("p", "", tr(d.deskripsi)));
+            wadah.appendChild(kartu);
+        });
+    }
+
     // ---- Awards ----
     let cariAward = "";
     let tampilAward = PER_HALAMAN;
@@ -936,7 +999,7 @@
         // Shortcut cards on the home view (counts update by themselves)
         const pintasan = [
             { ikon: "🎮", judul: t.karya_judul, desk: t.karya_game_desc, jumlah: daftarKarya.length, link: "#game" },
-            { ikon: "🏆", judul: t.award_judul, desk: t.award_desc, jumlah: daftarPenghargaan.length, link: "#penghargaan" }
+            { ikon: "🏆", judul: t.edu_award_judul, desk: t.award_desc, jumlah: daftarPenghargaan.length + dataPendidikan.length, link: "#penghargaan" }
         ];
         const wadahPintas = document.getElementById("pintasan");
         wadahPintas.innerHTML = "";
@@ -958,6 +1021,7 @@
         document.getElementById("tombol-github").href = linkGithub;
 
         gambarKarya();
+        gambarPendidikan();
         gambarAward();
 
         // Contact
